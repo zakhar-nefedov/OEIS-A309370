@@ -1,6 +1,4 @@
-// Simulated annealing for Sidon sets in {0,1}^n (integer addition).
-// Penalty = sum over pair-sums s of C(cnt[s],2), pairs of distinct elements.
-#include <stdio.h>
+include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
