@@ -24,7 +24,7 @@ CaDiCaL 3.1.1, lrat-check from https://github.com/marijnheule/drat-trim.
 	allow for a Sidon set of size 25 in {0,1}^7, and counts those with N_7 = 0 and N_7 = 2. Run `./dist96 1` 
 	for the count of the paper, which requires N_d to be even for d >= 1; ./dist96 with no argument 
 	drops that constraint, for comparison. `dist96.log` has both runs: 96 distributions, 8 of them 
-	with N_7 = 0, and 398 without the evenness constraint. 
+	with N_7 = 0, and 398 without the evenness constraint (about 3 seconds)
 
 The files in `lp`, `nauty`, `classification`, `brute_force` and `sat` were written and run on
 23 December 2026. They are new versions, not the files used for the first draft. All results agree
