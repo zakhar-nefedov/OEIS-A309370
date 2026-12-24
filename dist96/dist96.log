@@ -1,0 +1,5 @@
+with N_d even for d >= 1, as in Section 5.5:
+even=1 total=96 N7=0:8 N7=2:88
+
+without the evenness constraint, for comparison:
+even=0 total=398 N7=0:16 N7=2:296
