@@ -20,6 +20,11 @@ CaDiCaL 3.1.1, lrat-check from https://github.com/marijnheule/drat-trim.
   the four n = 8 cases, `proofs.py CADICAL LRAT_CHECK` makes and checks the proofs for orders 5 and
   7, and `section5_4.py CADICAL SECONDS` (after `gcc -O2 -o a7 ../code/a7.c`) runs the 1700 cases
   of the cross-check. `section5_4.csv` has each result and the SHA-256 of its encoding.
+- `dist96` (Section 5.5): enumerates the distance distributions N_0..N_7 that the constraints of Section 5.5 
+	allow for a Sidon set of size 25 in {0,1}^7, and counts those with N_7 = 0 and N_7 = 2. Run `./dist96 1` 
+	for the count of the paper, which requires N_d to be even for d >= 1; ./dist96 with no argument 
+	drops that constraint, for comparison. `dist96.log` has both runs: 96 distributions, 8 of them 
+	with N_7 = 0, and 398 without the evenness constraint. 
 
 The files in `lp`, `nauty`, `classification`, `brute_force` and `sat` were written and run on
 23 December 2026. They are new versions, not the files used for the first draft. All results agree
