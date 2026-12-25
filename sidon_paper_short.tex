@@ -1,0 +1,232 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern,microtype}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,enumitem}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}\newtheorem*{remark}{Remark}
+\newcommand{\F}{\mathbb F}\newcommand{\Z}{\mathbb Z}\newcommand{\cube}[1]{\{0,1\}^{#1}}
+\newcommand{\lean}[1]{\textup{[\texttt{#1}]}}
+\DeclareMathOperator{\wt}{wt}\DeclareMathOperator{\supp}{supp}
+\setlist{nosep,leftmargin=*}
+\title{\vspace{-1cm}Sidon subsets of the binary cube: a hidden \(S_{n+1}\)-symmetry,\\ new bounds for \(n\le 20\), and the value \(a(7)=24\)}
+\author{Zakhar Nefedov\\ \small The London School of Economics and Political Science\\ \small\texttt{z.nefedov@lse.ac.uk}}
+\date{25 December 2026}
+\begin{document}\maketitle
+\begin{abstract}\noindent
+Let \(a(n)\) be the largest size of a Sidon subset of \(\cube n\) under coordinatewise integer addition (OEIS A309370); these are the binary \(B_2\) codes. (1) For every \(h\ge2\), the \(B_h\) property is invariant under the group \(\F_2^n\rtimes S_{n+1}\) of automorphisms of the folded \((n+1)\)-cube, which is \(n+1\) times as large as the usual symmetry group of the cube. (2) Searching among unions of orbits of its subgroups improves the best lower bounds known to us for \(8\le n\le20\). (3) A linear program combining Delsarte's inequalities with two bounds of van Tilborg gives explicit upper bounds for \(2\le n\le20\), and an exhaustive computation gives \(a(7)=24\). All results proved by argument are verified in Lean~4. The new sets are checked by an independent script, and the computation behind \(a(7)\le24\) is not formally verified.
+\end{abstract}
+\noindent{\small\textbf{MSC 2020:} 11B13; 05D05, 94B65, 68V05, 68V20.}
+
+\section{Results}
+A set \(S\subseteq\cube n\) is \emph{Sidon} if \(a+b=c+d\) with \(a,b,c,d\in S\), added in \(\Z^n\), forces \(\{a,b\}=\{c,d\}\). It is a \(B_h\) \emph{set} if the sums of its \(h\)-element multisets are pairwise distinct, so Sidon means \(B_2\). Sums \(2a\) never collide with others, so only sums of two distinct elements matter. Let \(a(n)\) be the maximum size of a Sidon set in \(\cube n\).
+
+Previously \(a(n)\) was known only for \(n\le6\): \(1,2,3,5,7,12,15\)~\cite{oeis}. Asymptotically \(a(n)>2^{kn}\) for every \(k<\frac12\)~\cite{L69} and \(a(n)<2^{0.5753n}\)~\cite{CLZ} for large \(n\); OEIS records the conjecture \(a(n)\sim2^{n/2+1}\).
+
+\begin{theorem}\label{main}
+The bounds in Table~\ref{bounds} hold, \(a(n)\le b(n)=3,5,7,12\) for \(n=2,3,4,5\), and \(a(7)=24\).
+\end{theorem}
+The lower bounds for \(n\ge8\) are proved by the sets of Table~\ref{sets}, the upper bounds in Section~\ref{upper}, and \(a(7)=24\) in Section~\ref{seven}.
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}l*{15}{r}@{}}\toprule
+\(n\)&6&7&8&9&10&11&12&13&14&15&16&17&18&19&20\\\midrule
+previous lower&15&24&33&47&67&94&133&185&257&364&505&712&1010&1435&1989\\
+\textbf{lower}&15&24&\textbf{34}&\textbf{50}&\textbf{79}&\textbf{101}&\textbf{144}&\textbf{211}&\textbf{302}&\textbf{408}&\textbf{545}&\textbf{784}&\textbf{1103}&\textbf{1502}&\textbf{2150}\\
+\textbf{upper} \(b(n)\)&17&25&38&59&91&146&215&316&464&684&1027&1612&2510&3662&5375\\
+Lindstr\"om \cite{L69}&22&38&60&92&156&248&376&632&1008&1520&2544&4064&6112&10208&16320\\
+both caps \cite{T78,T83}&19&34&53&92&147&255&406&704&1125&1949&3122&5407&8676&15027&24143\\\bottomrule
+\end{tabular}
+\caption{Bounds on \(a(n)\). Here \(b(n)\) is the linear programming bound; it equals \(a(n)\) for \(2\le n\le5\), while \(a(6)=15\) and \(a(7)=24\). ``Previous'' is the better of OEIS~\cite{oeis} and Blair~\cite{blair}, read on 23 December 2026; for \(n=10,11\) it is the present author's own~\cite{own}, the best by others being 66 and 92. The last two rows are what earlier arguments yield (Section~\ref{related}).}\label{bounds}
+\end{table}
+
+\noindent\textbf{Notation.} \(\oplus\) is addition mod 2, \(\wt\) is Hamming weight, \(\supp(u)\) is the set of coordinates where \(u\) is 1, \(\wedge,\vee\) act coordinatewise, and \(\bar u\) is the complement of \(u\). Coordinates are \(0,\dots,n-1\), and an integer encodes the vector of its binary digits, least significant first. Names in brackets are those of the Lean proofs (Section~\ref{verif}); their numbers follow the full version of this paper~\cite{full}.
+
+\begin{lemma}[\lean{lemma\_2\_2}, \lean{lemma\_2\_3}]\label{basic}
+\textup{(i)} \(S\) is Sidon iff the differences \(x-y\), \(x\ne y\in S\), are pairwise distinct. \textup{(ii)} If \(x+b=a+c\) for some \(c\in\cube n\), then \(c=x\oplus a\oplus b\); for this \(c\), \(x+b=a+c\) iff \(\supp(a\oplus x)\subseteq\supp(b\oplus x)\).
+\end{lemma}
+\begin{proof}
+(i) \(a+b=c+d\) iff \(a-c=d-b\). (ii) Reduce mod 2 for \(c\). Where \(x_i\ne b_i\), equality is automatic; where \(x_i=b_i\), it holds iff \(a_i=x_i\).
+\end{proof}
+Call a 4-set \emph{bad} if \(a+b=c+d\) for one of its three pairings. Then \(S\) is Sidon iff it contains no bad 4-set.
+
+\section{The symmetry group}\label{sym}
+Extend \(x\in\cube n\) by an extra coordinate \(x_n=0\). For a permutation \(p\) of \(\{0,\dots,n\}\), let \(\varphi_p(x)\) be obtained by moving coordinate \(i\) to position \(p(i)\) and then, if the extra coordinate has become 1, complementing all \(n+1\) coordinates.
+
+\begin{theorem}[\lean{theorem\_3\_1}]\label{symthm}
+For \(h\ge2\), \(p\in S_{n+1}\) and \(t\in\cube n\), the map \(x\mapsto\varphi_p(x)\oplus t\) sends \(B_h\) sets to \(B_h\) sets. These maps form a group \(\F_2^n\rtimes S_{n+1}\), of order \(2^n(n+1)!\) for \(n\ge2\).
+\end{theorem}
+\begin{proof}
+Identify \(\cube n\) with \(\F_2^{n+1}/\langle\mathbf 1\rangle\) by \(x\mapsto[(x,0)]\). Then \(\varphi_p\) permutes coordinates and \(t\) translates, which gives the group. It is closed under inverses, so it suffices that each map preserves collisions. Let \(A\ne B\) be \(h\)-multisets with equal sums. Complementing a coordinate replaces its sum \(s\) by \(h-s\), which settles translations. For \(\varphi_p\), let \(m=p^{-1}(n)\), and let \(C_0,C_1\) be the parts of a multiset \(C\) with \(x_m=0,1\). Column \(m\) gives \(|A_1|=|B_1|\), so \(A'=\varphi_p(A_0+B_1)\) and \(B'=\varphi_p(B_0+A_1)\) have size \(h\). As \(\varphi_p\) complements exactly the points with \(x_m=1\), the difference of the sums of \(A'\) and \(B'\) in the image of column \(c\) is
+\[\sum_{A_0}x_c-\sum_{B_0}x_c+\sum_{B_1}(1-x_c)-\sum_{A_1}(1-x_c)=\sum_Ax_c-\sum_Bx_c+|B_1|-|A_1|=0.\]
+Since \(\varphi_p\) is injective, \(A'=B'\) would give \(A_0=B_0\) and \(A_1=B_1\), so \(A=B\).
+\end{proof}
+\begin{remark}
+These maps are automorphisms of the folded \((n+1)\)-cube, and all of them for \(n\ge4\)~\cite{mirafzal}. For \(3\le n\le6\), \texttt{nauty}~\cite{nauty} shows that the hypergraph of bad 4-sets has no further automorphisms. Points with \(x_m=1\) change sides, so a bad 4-set may change its pairing, and the theorem fails for uniquely decodable code \emph{pairs} \((C_1,C_2)\), where only the sums \(a+b\) with \(a\in C_1\), \(b\in C_2\) must be distinct. Writing coordinate 0 first, \(\{00,11\},\{10,01\}\) is such a pair, but \(\varphi_{(0\,2)}\) maps it to \(\{00,10\},\{11,01\}\), where \(00+11=10+01\).
+\end{remark}
+Call a symmetry \emph{visible} if \(p\) fixes the extra coordinate; these are the usual coordinate permutations and complementations. Conjugate subgroups of \(S_{n+1}\) admit invariant Sidon sets of the same sizes.
+
+\section{Upper bounds}\label{upper}
+For Sidon \(S\) with \(|S|=K\), let \(N(u)=\#\{(x,y)\in S^2:x\oplus y=u\}\) and \(N_d=\sum_{\wt(u)=d}N(u)\), so \(N_0=K\) and \(\sum_dN_d=K^2\). Let \(K_k(d)\) be the Krawtchouk polynomials, \(\sum_kK_k(d)t^k=(1-t)^d(1+t)^{n-d}\).
+
+\begin{lemma}[Caps, cf.~\cite{T83}; \lean{lemma\_4\_1}]\label{caps}
+If \(\wt(u)=d\ge1\), then \(N(u)\le\min(2^d,2^{n+1-d})\). Hence \(N_d\le c_d:=\binom nd\min(2^d,2^{n+1-d})\).
+\end{lemma}
+\begin{proof}
+\(N(u)=|L|\) with \(L=\{x\in S:x\oplus u\in S\}\). If \(x,x'\in L\) and \(x\wedge u=x'\wedge u\), then \(x+(x'\oplus u)=x'+(x\oplus u)\), so \(x=x'\) by the Sidon property; hence \(|L|\le2^d\). If \(x\wedge\bar u=x'\wedge\bar u\), then \(x+(x\oplus u)=x'+(x'\oplus u)\), so \(x'\in\{x,x\oplus u\}\); hence \(|L|\le2\cdot2^{n-d}\).
+\end{proof}
+\begin{lemma}[Delsarte~\cite{delsarte}; \lean{lemma\_4\_2}]\label{del}
+\(\sum_dN_dK_k(d)\ge0\) for \(0\le k\le n\).
+\end{lemma}
+\begin{proof}
+The sum equals \(\sum_{\wt(z)=k}\bigl(\sum_{x\in S}(-1)^{z\cdot x}\bigr)^2\).
+\end{proof}
+\begin{theorem}[\lean{theorem\_4\_3}]\label{lp}
+Put \(c_0=K\). If there are reals \(\alpha_k\ge0\) and \(\lambda\) such that, with \(P(d)=\sum_k\alpha_kK_k(d)\),
+\[V:=\lambda K^2+\sum_{d=0}^nc_d\max(0,P(d)-\lambda)<0,\]
+then \(a(n)\le K-1\).
+\end{theorem}
+\begin{proof}
+If \(|S|=K\), then \(0\le\sum_dN_dP(d)\le\lambda K^2+\sum_dN_d\max(0,P(d)-\lambda)\le V<0\). Larger Sidon sets contain Sidon sets of size \(K\).
+\end{proof}
+The certificates in Table~\ref{cert} prove the upper bounds for \(n\ge6\); for \(n\le5\) the caps suffice (\(P=0\), \(\lambda=-1\)) \lean{theorem\_1\_3}. For example, at \(n=7\) and \(K=26\), \(P+3=(32,16,8,0,0,0,8,16)\) and \(c=(26,14,84,280,560,168,28,2)\) give \(V=-2028+1984=-44\).
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{@{}rrlrr@{}}\toprule
+\(n\)&\(K\)&nonzero \(\alpha_k\), written \(k{:}\,\alpha_k\)&\(\lambda\)&\(V\)\\\midrule
+6&18&\(1,2{:}\,1\)&\(-3\)&\(-36\)\\
+7&26&\(1,2{:}\,1;\ \ 7{:}\,1\)&\(-3\)&\(-44\)\\
+8&39&\(1,2{:}\,1;\ \ 7,8{:}\,1\)&\(-3\)&\(-99\)\\
+9&60&\(1{:}\,4;\ \ 2{:}\,3;\ \ 7{:}\,1\)&\(-12\)&\(-192\)\\
+10&92&\(1,2{:}\,4;\ \ 7,8{:}\,1\)&\(-15\)&\(-400\)\\
+11&147&\(1{:}\,10;\ \ 2{:}\,6;\ \ 3{:}\,2;\ \ 4{:}\,1\)&\(-20\)&\(-1300\)\\
+12&216&\(1,2{:}\,5;\ \ 3,4{:}\,1\)&\(-15\)&\(-2400\)\\
+13&317&\(1,2{:}\,5;\ \ 3,4{:}\,1;\ \ 13{:}\,1\)&\(-15\)&\(-5831\)\\
+14&465&\(1,2{:}\,5;\ \ 3,4{:}\,1;\ \ 13,14{:}\,1\)&\(-15\)&\(-8175\)\\
+15&685&\(1,2{:}\,5;\ \ 3,4{:}\,1;\ \ 13,14{:}\,1;\ \ 15{:}\,5\)&\(-15\)&\(-935\)\\
+16&1028&\(1,2{:}\,5;\ \ 3,4{:}\,1;\ \ 13,14{:}\,1;\ \ 15,16{:}\,5\)&\(-15\)&\(-23280\)\\
+17&1613&\(1,2{:}\,5;\ \ 3,4{:}\,1;\ \ 13,14{:}\,1;\ \ 15,16{:}\,5;\ \ 17{:}\,15\)&\(-15\)&\(-4455\)\\
+18&2511&\(1,2{:}\,120;\ \ 3,4{:}\,35;\ \ 5,6{:}\,6;\ \ 15,16{:}\,1\)&\(-315\)&\(-494427\)\\
+19&3663&\(1{:}\,135;\ \ 2{:}\,120;\ \ 3{:}\,40;\ \ 4{:}\,35;\ \ 5{:}\,7;\ \ 6{:}\,6;\ \ 15{:}\,2;\ \ 16{:}\,1;\ \ 17{:}\,5\)&\(-315\)&\(-1652571\)\\
+20&5376&\(1,2{:}\,135;\ \ 3,4{:}\,40;\ \ 5,6{:}\,7;\ \ 15,16{:}\,2;\ \ 17,18{:}\,5\)&\(-350\)&\(-587776\)\\
+\bottomrule\end{tabular}
+\caption{Certificates for Theorem~\ref{lp}, with \(K=b(n)+1\).}\label{cert}
+\end{table}
+
+Both ingredients matter. Without Delsarte's inequalities the bound grows like \(2^{3n/4}\). Without the sum cap \(2^{n+1-d}\) it is 28 instead of 25 at \(n=7\), and about 7\% worse at \(n=20\). Numerically \(b(n)\) grows like \(2^{0.59n}\); we make no asymptotic claim.
+
+\section{The value \texorpdfstring{\(a(7)=24\)}{a(7)=24}}\label{seven}
+The lower bound is due to C.~Sievers~\cite{oeis}. One such set is
+\(\{3\), 13, 17, 24, 30, 38, 39, 44, 51, 59, 64, 71, 74, 86, 90, 93, 95, 96, 107, 108, 111, 113, 114, \(116\}\). For the upper bound, let \(D(T)=\{x-y:x\ne y\in T\}\).
+\begin{lemma}[\lean{lemma\_5\_1}]\label{split}
+Let \(A,B\subseteq\cube6\) be the halves of \(S\subseteq\cube7\) with last coordinate \(0,1\), that coordinate deleted. Then \(S\) is Sidon iff \(A,B\) are Sidon and \(D(A)\cap D(B)=\emptyset\).
+\end{lemma}
+\begin{proof}
+The last coordinate of a sum shows how many summands lie in each half. Mixed sums satisfy \(a+b=a'+b'\) iff \(a-a'=b'-b\).
+\end{proof}
+If \(|S|=25\), we may assume \(|B|\ge13\) by complementing the last coordinate. The conditions are invariant under the visible group \(G\) of \(\cube6\), of order \(2^6\cdot6!=46080\), acting on \(A\) and \(B\) together \lean{vis\_preserves}. (The conditions concern a pair of sets, so the larger group of Theorem~\ref{symthm} cannot simply be used.) So two computations suffice \lean{reduction\_a7}.
+\begin{enumerate}
+\item \emph{Classify Sidon sets \(B\subseteq\cube6\) with \(|B|\ge13\) up to \(G\).} We extend point by point, keep one canonical form per orbit, and discard \(T\) if \(|T|\) plus the number of points compatible with \(T\), that is, \(v\notin T\) with \(T\cup\{v\}\) Sidon, is below 13; this loses nothing \lean{discard\_sound}. There are \(194\,832\), \(20\,943\), \(479\) and \(0\) orbits of Sidon sets of sizes 13, 14, 15 and 16 (26 minutes on one core).
+\item \emph{For each \(B\), search depth-first for a Sidon \(A\) with \(|A|=25-|B|\) and \(D(A)\cap D(B)=\emptyset\).} For each new point of \(A\) it suffices to check that its differences with \(A\) have not been used by \(A\) or \(B\) \lean{extension\_step}. None exists (\(2.0\times10^9\) nodes, 3 minutes).
+\end{enumerate}
+
+\noindent\textbf{Checks.} Let \(s_k\) be the number of Sidon \(k\)-sets in \(\cube6\), found by orbit--stabiliser. Double counting pairs (Sidon \(k\)-set, compatible point) gives \((k+1)s_{k+1}\) exactly for \(k=12,\dots,15\) (a discarded 12-set has no compatible point, so \(k=12\) is unaffected), with \(s_{13}=8\,898\,411\,648\), \(s_{14}=939\,507\,840\) and \(s_{15}=20\,184\,960\). A search without symmetry reduction finds \(4\,730\,850=\frac{15}{64}s_{15}\) Sidon 15-sets containing 0. With target 24 the extension succeeds, for exactly two representatives, both of size 14 (this covers only \(|B|\ge13\)). A SAT solver (CaDiCaL~\cite{cadical}) agreed on 400 random representatives of size 13 for targets 21 and 22, and on 300 of each size 13, 14, 15 for target 25.
+
+\smallskip\noindent\textbf{Why the linear program stops at 25.} For odd \(K\) every character sum is odd, so \(\sum_dN_dK_k(d)\ge\binom nk\) and \(\sum_dN_dK_k(d)\equiv\binom nk\pmod 8\) \lean{parity\_5\_5}. Also \(N_d\) is even for \(d\ge1\), since \((x,y)\) and \((y,x)\) are counted together. At \(n=7\), \(K=25\) this forces \(N_1\ge12\), \(N_2\ge78\) and \(N_6\ge22\) \lean{size25\_constraints}, but still leaves 96 integer distance distributions.
+
+\section{Lower bounds: search with prescribed symmetry}\label{search}
+We search among unions of orbits of a subgroup \(H\) of the group of Theorem~\ref{symthm}. This is the standard method of Kramer and Mesner~\cite{KM}; what is new is the group. If \(|H|=g\), a set of size \(K\) is a choice of about \(K/g\) orbits out of \(2^n/g\). Heuristically, treating collisions as independent, this shrinks the search without much lowering the expected maximum.
+
+The state is a Sidon union \(S\) of orbits. A move picks a random orbit \(O\not\subseteq S\) that is itself Sidon, finds all bad 4-sets in \(S\cup O\) through a representative \(a_0\in O\), greedily chooses orbits of \(S\) meeting all of them, and swaps these for \(O\) if at most \(|O|+\tau\xi\) points are lost, with \(\xi\) exponential of mean 1 and \(\tau\) decreasing linearly. Because a symmetry that is not visible can change the pairing of a bad 4-set, every pairing must be tested when several of its points lie in \(O\):
+
+\begin{proposition}[\lean{prop\_6\_1}, \lean{lemma\_6\_2}]\label{scan}
+Let \(S\) be a Sidon union of \(H\)-orbits and \(O\not\subseteq S\) a Sidon \(H\)-orbit with \(a_0\in O\). Every bad 4-set in \(S\cup O\) meeting \(O\) is an \(H\)-image of a bad 4-set of one of these kinds:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item \(\{a_0,b,c,d\}\) with \(b,c,d\in S\) and \(a_0+b=c+d\);
+\item \(\{a_0,a,b,c\}\) with \(a\in O\), \(b\in S\), \(c=a_0\oplus a\oplus b\in S\cup O\), and one of \(\supp(a\oplus a_0)\), \(\supp(b\oplus a_0)\) contained in the other.
+\end{enumerate}
+An orbit \(O\) is Sidon iff there are no distinct \(x,y\in O\setminus\{a_0\}\) with \(\supp(y\oplus a_0)\subseteq\supp(x\oplus a_0)\) and \(a_0\oplus x\oplus y\in O\).
+\end{proposition}
+\begin{proof}
+By invariance the bad 4-set \(Q\) contains \(a_0\). If \(Q\setminus\{a_0\}\subseteq S\), this is (i). Otherwise \(Q\) contains some \(a\in O\setminus\{a_0\}\) and, as \(O\) is Sidon, some \(b\in S\); the fourth point is \(c=a_0\oplus a\oplus b\). If \(a_0\) is paired with \(a\) or \(b\), Lemma~\ref{basic}(ii) gives (ii). If it is paired with \(c\), exchange \(c\) with \(a\) (if \(c\in O\)) or with \(b\) (if \(c\in S\)). The last claim is Lemma~\ref{basic}(ii) applied to a bad 4-set in \(O\) moved to contain \(a_0\).
+\end{proof}
+Pair sums are stored in a hash table under the key \((a\wedge b,a\vee b)\), which determines and is determined by \(a+b\) \lean{lemma\_2\_1}. For \(n=20\) the program uses one core and under 3\,GB.
+
+\smallskip\noindent\textbf{The sets.} For \(q\le n+1\) and \(a\in\Z_q^*\) let \(C_q\rtimes\langle a\rangle\) be generated by \(i\mapsto i+1\) and \(i\mapsto ai\) mod \(q\) on coordinates \(0,\dots,q-1\), fixing the rest. It moves the extra coordinate iff \(q=n+1\). Table~\ref{sets} determines the sets of Theorem~\ref{main} for \(8\le n\le20\).
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{@{}rr>{\raggedright\arraybackslash}p{3.7cm}r>{\raggedright\arraybackslash}p{8.6cm}@{}}\toprule
+\(n\)&size&group \(H\)&\(|H|\)&orbit representatives\\\midrule
+8&34&\((0\,1\,2)(3\,4\,5)(6\,7\,8)\)&3&14, 26, 30, 63, 65, 72, 80, 86, 89, 98, 111, 124\\
+9&50&\(i\mapsto i+1\) mod 10, then add \(e_0\)&10&8, 10, 50, 90, 92\\
+10&79&\((0\,1\,2\,3\,4\,5)(6\,7\,8)(9\,10)\), \((1\,5)(2\,4)(6\,8)(9\,10)\)&12&0, 63, 64, 91, 110, 199, 222, 237, 448, 457, 469, 479, 512, 542, 589, 599, 636\\
+11&101&\(C_{12}\)&12&13, 47, 75, 113, 291, 345, 397, 421, 585, 819\\
+12&144&\(C_{13}\rtimes\langle3\rangle\)&39&0, 11, 143, 237, 427, 663\\
+13&211&\(C_{14}\rtimes\langle9\rangle\)&42&59, 83, 157, 339, 487, 559, 1397, 1419, 5461\\
+14&302&\(C_{13}\rtimes\langle3\rangle\)&39&0, 101, 245, 415, 663, 1917, 3039, 8192, 8217, 8365, 8423, 8829, 9143, 16383\\
+15&408&\(C_{13}\rtimes\langle3\rangle\)&39&159, 161, 177, 623, 985, 1003, 8191, 8192, 8573, 8689, 9133, 16383, 16384, 16827, 16873, 17215, 17743, 18175, 24595, 25035, 25303, 32767\\
+16&545&\(C_{17}\rtimes\langle2\rangle\)&136&0, 99, 335, 381, 3307, 4571\\
+17&784&\(C_{17}\rtimes\langle2\rangle\)&136&0, 591, 1135, 1317, 1911, 2015, 2491, 7151, 11683, 12195, 13515, 14331, 131071\\
+18&1103&\(C_{19}\rtimes\langle4\rangle\)&171&0, 659, 991, 2985, 3741, 4003, 4041, 9583, 22427\\
+19&1502&\(C_{19}\rtimes\langle4\rangle\)&171&1421, 1891, 6749, 9583, 12103, 12633, 16227, 16253, 17087, 21501, 25845, 47039, 130527, 524287\\
+20&2150&\(C_{19}\rtimes\langle4\rangle\)&171&191, 943, 3711, 4247, 10223, 14715, 22419, 25845, 26599, 32507, 63903, 524287, 524288, 525293, 525493, 530911, 531429, 539631, 540109, 1048575\\
+\bottomrule\end{tabular}
+\caption{Each set is the union of the \(H\)-orbits of the listed points; permutations act by \(\varphi_p\), and \(e_0\) is the point 1.}\label{sets}
+\end{table}
+
+\noindent\textbf{What the experiments suggest} (single runs, all under five minutes).
+\begin{itemize}
+\item \emph{Group order matters most.} At equal time for \(n=13\), orders 1, 3, 13--14 and 39--42 gave 184, 189, 197 and 210--211. The best order grows with \(n\), but groups of order 240 to 342 never gave a better final result than smaller ones.
+\item \emph{The extra coordinate is decisive only sometimes.} For \(n=8\) no other type gave more than 33. For \(n=18\) the one visible group compared gave 1006 against 1103. For \(n=9,10,11,13\) visible groups did about as well, and for \(n=14\) the best group is visible.
+\item \emph{One group serves consecutive \(n\).} For \(n=12\) and \(14\le n\le20\) the best group was \(C_q\rtimes\langle a\rangle\) with \(q\) the largest prime at most \(n+1\).
+\item \emph{Results vary between runs.} Two 275-second runs with the same group gave 2131 and 2150 for \(n=20\). A rerun of the final program on the groups of Table~\ref{sets} reproduced the sizes for \(n\le16\) and \(n=18\) and found the set of size 2150; for \(n=17\) it reached only 767, and \(n=19\) was not rerun.
+\end{itemize}
+
+\smallskip\noindent\textbf{The case \(n=8\).} Here \(34\le a(8)\le38\). A symmetry \(x\mapsto\varphi_p(x)\oplus t\) of odd prime order \(q\) is conjugate by a translation to \(\varphi_p\) \lean{lemma\_9\_1}: if \(g\) is the map, \(c=x\oplus gx\oplus\dots\oplus g^{q-1}x\) is a fixed point, because \(g\) is affine and \(q\) is odd; translate \(c\) to 0. With this reduction, a SAT solver shows that no Sidon set of size at least 34 has a symmetry of order 5 or 7, with LRAT proofs~\cite{lrat} checked separately. So the symmetry group of any such set has order \(2^a3^b\). For cycle type \(3+3+3\), size 35 remains undecided.
+
+\section{Verification}\label{verif}
+\textbf{Lean.} Every result proved here by argument, including Theorem~\ref{symthm} for all \(h\) and \(n\), the certificates of Table~\ref{cert} with their values \(V\), and the reductions, canonical form, discard rule and extension step of Section~\ref{seven}, is verified in Lean~4.37.1~\cite{lean} in \texttt{SidonProofs.lean}. The file uses only the core library, without \texttt{sorry} or \texttt{native\_decide}, and was re-checked with \texttt{leanchecker} and \texttt{nanoda}. Theorem~\ref{lp} is formalised for integer \((\alpha,\lambda)\), which covers Table~\ref{cert}; the real case follows, since \(V\) is continuous and positively homogeneous in \((\alpha,\lambda)\).
+
+\smallskip\noindent\textbf{Not formalised.} The exhaustive computations of Section~\ref{seven}, the SAT and \texttt{nauty} runs, and the explicit sets of Table~\ref{sets}, for which kernel evaluation is too costly (\(2\,310\,175\) sums at \(n=20\)). The sets are checked by \texttt{verify\_lower.py}, which shares no code with the search. It rebuilds each set from Table~\ref{sets} and tests that the sums \(\sigma(a)+\sigma(b)\), \(a\ne b\), are distinct, where \(\sigma(x)=\sum_ix_i4^i\). As no carries occur, this is exactly the Sidon property \lean{python\_criterion}. The script also checks the 24-element set of Section~\ref{seven}. The check takes seconds and is easy to re-implement.
+
+\section{Related work}\label{related}
+\textbf{Symmetry.} \(B_2\) codes are the \(\overline2\)-separable codes for \(q=2\)~\cite{DFD} and occur in work on the binary adder channel~\cite{balogh}. There, codes are considered equivalent only under visible symmetries, which is right for code pairs. We have not found the action of \(\F_2^n\rtimes S_{n+1}\) on \(B_h\) sets in the literature.
+
+\smallskip\noindent\textbf{Upper bounds.} Lindstr\"om's prefix argument~\cite{L69} gives \(a(n)\le\min_e\bigl(2^{n-e}+\binom{2^e}2\bigr)\). Both caps are due to van Tilborg~\cite{T78,T83} for code pairs (see also~\cite{austrin}), where the second is \(2^{n-d}\); the extra factor 2 here comes from the symmetry \((x,y)\leftrightarrow(y,x)\). Alone they give \(K^2\le K+\sum_{d\ge1}c_d\). Cohen, Litsyn and Z\'emor~\cite{CLZ} combine the difference cap \(2^d\) with a lemma on distance distributions, asymptotically. As far as we know, the linear program with both caps and all Delsarte inequalities had not been solved for small \(n\); it improves on these bounds for \(6\le n\le20\). For \(n=7\), Wilder~\cite{wilder} notes that \(a(7)\le2a(6)=30\) and reports a SAT search for size 25 that was not completed.
+
+\smallskip\noindent\textbf{Scope.} We searched OEIS, SeqFan, GitHub, arXiv and the main coding theory journals, but not the adder-channel literature exhaustively. We know~\cite{T78} only through~\cite{T83,austrin}.
+
+\section{Open problems}
+\begin{itemize}
+\item Improve the lower bounds. None is claimed optimal for \(n\ge8\), and longer runs are likely to help for \(n=18,19,20\). Untried groups include those with non-trivial translation subgroups, \(\mathrm{PSL}_2(q)\) on \(q+1\) coordinates, and \(M_{11}\).
+\item Find the best invariant sets exactly, by integer programming or SAT, for groups with few orbits.
+\item Improve the upper bounds with a semidefinite program~\cite{schrijver}, perhaps giving a short proof of \(a(7)\le24\).
+\item Formally verify the computation behind \(a(7)\le24\).
+\item Apply the method to \(B_3\) sets (OEIS A396704), which Theorem~\ref{symthm} allows.
+\end{itemize}
+
+\paragraph{Generative AI.} The author used Claude Opus 5.5 (Anthropic) to write the programs, solver inputs and Lean proofs, and to help draft the text, and Claude Opus 5.6 to proofread and edit it. The author has reviewed the output and takes full responsibility for the content.
+
+\paragraph{Data and code.} The sets written out in full (\texttt{sidon\_sets\_7\_20.txt}), all programs, SAT encodings and the Lean file are archived at \url{https://doi.org/10.5281/zenodo.25617447} and available at \url{https://github.com/zakhar-nefedov/OEIS-A309370}.
+
+{\footnotesize
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}
+\bibitem{oeis} OEIS Foundation, Sequence A309370, \url{https://oeis.org/A309370}, read 23 December 2026.
+\bibitem{blair} W. Blair, Verified Sidon sets attaining the lower bounds for \(n=8,\dots,24\), \url{https://github.com/williamjblair/verified-combinatorics/tree/main/sidon-A309370}, read 23 December 2026.
+\bibitem{own} Z. Nefedov, Verified Sidon sets and Lean 4 certificate for \(a(10)\ge67\), \(a(11)\ge94\), \url{https://github.com/zakhar-nefedov/OEIS-A309370}.
+\bibitem{full} Z. Nefedov, Sidon subsets of the binary cube: a hidden \(S_{n+1}\)-symmetry, new bounds for \(n\le20\), and the value \(a(7)=24\), full version of this paper, \texttt{sidon\_paper.pdf}, same repository.
+\bibitem{wilder} J. Wilder, Binary Sidon sets: \(24\le f(7)\le30\), \url{https://github.com/jaredwilder/binary-sidon-f7}, read 25 December 2026.
+\bibitem{austrin} P. Austrin, P. Kaski, M. Koivisto and J. Nederlof, Sharper upper bounds for unbalanced uniquely decodable code pairs, IEEE Trans. Inform. Theory 64 (2018), 1368--1373.
+\bibitem{balogh} J. Balogh, T. Nguyen, P. R. J. \"Osterg\aa rd, E. P. White and M. C. Wigal, Improving uniquely decodable codes in binary adder channels, arXiv:2312.11723v2 (2025).
+\bibitem{cadical} A. Biere, T. Faller, K. Fazekas, M. Fleury, N. Froleyks and F. Pollitt, CaDiCaL 2.0, in: CAV 2024, LNCS 14681, Springer, 2024, 133--152. (We used version 3.1.1.)
+\bibitem{CLZ} G. Cohen, S. Litsyn and G. Z\'emor, Binary \(B_2\)-sequences: a new upper bound, J. Combin. Theory Ser. A 94 (2001), 152--155.
+\bibitem{lrat} L. Cruz-Filipe, M. J. H. Heule, W. A. Hunt Jr., M. Kaufmann and P. Schneider-Kamp, Efficient certified RAT verification, in: CADE-26, LNAI 10395, Springer, 2017, 220--236.
+\bibitem{delsarte} P. Delsarte, An algebraic approach to the association schemes of coding theory, Philips Res. Rep. Suppl. 10 (1973).
+\bibitem{DFD} S. Della Fiore and M. Dalai, A note on \(\overline2\)-separable codes and \(B_2\) codes, Discrete Math. 345 (2022), 112751.
+\bibitem{KM} E. S. Kramer and D. M. Mesner, \(t\)-designs on hypergraphs, Discrete Math. 15 (1976), 263--296.
+\bibitem{L69} B. Lindstr\"om, Determination of two vectors from the sum, J. Combin. Theory 6 (1969), 402--407.
+\bibitem{nauty} B. D. McKay and A. Piperno, Practical graph isomorphism, II, J. Symbolic Comput. 60 (2014), 94--112.
+\bibitem{mirafzal} S. M. Mirafzal, Some other algebraic properties of folded hypercubes, Ars Combin. 124 (2016), 153--159.
+\bibitem{lean} L. de Moura and S. Ullrich, The Lean 4 theorem prover and programming language, in: CADE-28, LNCS 12699, Springer, 2021, 625--635.
+\bibitem{schrijver} A. Schrijver, New code upper bounds from the Terwilliger algebra and semidefinite programming, IEEE Trans. Inform. Theory 51 (2005), 2859--2866.
+\bibitem{T78} H. C. A. van Tilborg, An upper bound for codes in a two-access binary erasure channel (Corresp.), IEEE Trans. Inform. Theory 24 (1978), 112--116.
+\bibitem{T83} H. C. A. van Tilborg, Upper bounds on \(|C_2|\) for a uniquely decodable code pair \((C_1,C_2)\) for a two-access binary adder channel, IEEE Trans. Inform. Theory 29 (1983), 386--389.
+\end{thebibliography}}
+\end{document}
