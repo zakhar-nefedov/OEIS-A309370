@@ -6,7 +6,7 @@ CaDiCaL 3.1.1, lrat-check from https://github.com/marijnheule/drat-trim.
 - `sidon_sets_7_20.txt`: the thirteen sets of Theorem 1.2 and the 24-element set of Section 5,
   one block per n. `code/verify_lower.py` rebuilds them from the orbit representatives and checks
   them against this file.
-- `certificates.txt`: the certificates of Table 2, in full, with the value of V worked out
+- `certificates.txt`: the certificates of Table 3, in full, with the value of V worked out
   term by term for every n.
 - `code/`: search (`search.cpp`, `sweep.py`), checks (`verify_lower.py`, `verify_upper.py`,
   `check_symmetry.py`), the proof of a(7) = 24 (`a7.c`) and all formal proofs (`SidonProofs.lean`).
